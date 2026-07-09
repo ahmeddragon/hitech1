@@ -1,0 +1,199 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <link rel="manifest" href="manifest.json">
+  <!-- ✅ منع Browser Cache للـ HTML -->
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <meta name="theme-color" content="#1a56db">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>نظام المحاسبة المتكامل</title>
+  <link rel="stylesheet" href="assets/css/app.css">
+  <script src="https://apis.google.com/js/api.js"></script>
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <!-- Chart.js للرسوم البيانية -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- مكتبة قراءة وكتابة ملفات Excel -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+
+<body>
+  <div class="notif-wrap" id="notif-wrap"></div>
+
+  <!-- LOGIN -->
+  <div id="login-screen" style="display:none">
+    <div id="db-loading"
+      style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:inherit;z-index:10">
+      <div
+        style="width:44px;height:44px;border:4px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite">
+      </div>
+      <div style="color:rgba(255,255,255,.8);font-size:13px">جاري تحميل البيانات…</div>
+    </div>
+    <div class="login-card">
+      <div style="text-align:center;margin-bottom:22px">
+        <div class="login-logo-icon" id="login-logo">📊</div>
+        <div style="font-size:18px;font-weight:800;margin-top:8px" id="login-co">نظام المحاسبة المتكامل</div>
+        <div style="font-size:11px;color:#718096">النظام المحاسبي للشركات الصغيرة والمتوسطة</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">اسم المستخدم</label>
+        <input class="form-control" id="lu" style="font-size:16px" autocomplete="username"
+          onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <div class="form-group">
+        <label class="form-label">كلمة المرور</label>
+        <input class="form-control" type="password" id="lp" style="font-size:16px" autocomplete="current-password"
+          onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <button class="btn btn-primary" id="login-btn"
+        style="width:100%;justify-content:center;padding:13px;font-size:15px;border-radius:10px;margin-bottom:8px"
+        onclick="doLogin()">🔐 تسجيل الدخول</button>
+      <div class="login-spinner" id="login-spin"></div>
+      <div id="login-default-warn"
+        style="display:none;padding:10px;background:#fef3c7;border-radius:8px;font-size:12px;color:#92400e;border:1px solid #f59e0b">
+        ⚠️ أنت تستخدم كلمة مرور افتراضية — يُرجى تغييرها فوراً من <b>الإعدادات ← المستخدمين</b>
+      </div>
+      <button class="btn btn-outline btn-sm" style="width:100%;margin-top:8px" onclick="resetApp()">🔄 مسح الكاش وإعادة
+        التحميل</button>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div id="app" style="display:none">
+    <div id="overlay-bg" onclick="closeSidebar()"></div>
+
+    <!-- SIDEBAR -->
+    <div id="sidebar">
+      <div class="logo-wrap">
+        <div id="sb-logo" class="logo-img">📊</div>
+        <div class="logo-text">
+          <div id="sb-co">نظام المحاسبة</div>
+          <div id="sb-role" style="font-size:10px;color:rgba(255,255,255,.4);font-weight:400">مدير النظام</div>
+        </div>
+      </div>
+      <div style="flex:1;padding-bottom:12px;overflow-y:auto">
+        <div class="nav-sec">الرئيسية</div>
+        <div class="nav-item active" onclick="go('dash')"><span class="nav-icon">🏠</span>لوحة التحكم</div>
+        <div class="nav-sec">العمليات</div>
+        <div class="nav-item" onclick="go('sales')"><span class="nav-icon">🧾</span>المبيعات</div>
+        <div class="nav-item" onclick="go('purch')"><span class="nav-icon">🛒</span>المشتريات</div>
+        <div class="nav-item" onclick="go('returns')"><span class="nav-icon">↩️</span>المرتجعات</div>
+        <div class="nav-item" onclick="go('vouch')"><span class="nav-icon">📝</span>السندات</div>
+        <div class="nav-item" onclick="go('exp')"><span class="nav-icon">💸</span>المصروفات</div>
+        <div class="nav-item" onclick="go('waste')"><span class="nav-icon">🗑️</span>الهالك والتالف</div>
+        <div class="nav-item" onclick="go('priceQuote')"><span class="nav-icon">📋</span>عرض سعر</div>
+        <div class="nav-sec">المخزون</div>
+        <div class="nav-item" onclick="go('prods')"><span class="nav-icon">📦</span>الأصناف</div>
+        <div class="nav-item" onclick="go('stock')"><span class="nav-icon">🔄</span>حركة المخزون</div>
+        <div class="nav-item" onclick="go('wh')"><span class="nav-icon">🏭</span>المخازن</div>
+        <div class="nav-item" onclick="go('cats')"><span class="nav-icon">📂</span>التصنيفات</div>
+        <div class="nav-sec">الأطراف</div>
+        <div class="nav-item" onclick="go('custs')"><span class="nav-icon">👥</span>العملاء</div>
+        <div class="nav-item" onclick="go('sups')"><span class="nav-icon">🏗️</span>الموردون</div>
+        <div class="nav-sec">المالية</div>
+        <div class="nav-item" onclick="go('treas')"><span class="nav-icon">🏦</span>الخزينة والبنوك</div>
+        <div class="nav-item" onclick="go('accs')"><span class="nav-icon">📖</span>دليل الحسابات</div>
+        <div class="nav-item" onclick="go('jour')"><span class="nav-icon">📒</span>دفتر اليومية</div>
+        <div class="nav-sec">التقارير</div>
+        <div class="nav-item" onclick="go('reps')"><span class="nav-icon">📊</span>التقارير المالية</div>
+        <div class="nav-item" onclick="go('taxr')"><span class="nav-icon">🧮</span>تقرير الضريبة</div>
+        <div class="nav-sec">الإدارة</div>
+        <div class="nav-item" onclick="go('alerts')"><span class="nav-icon">🔔</span>التنبيهات<span class="nav-badge"
+            id="ab" style="display:none">0</span></div>
+        <div class="nav-item" onclick="go('users')"><span class="nav-icon">👤</span>المستخدمون</div>
+        <div class="nav-item" onclick="go('sets')"><span class="nav-icon">⚙️</span>الإعدادات</div>
+      </div>
+      <div style="padding:8px;border-top:1px solid rgba(255,255,255,.1)">
+        <div class="nav-item" onclick="doLogout()" style="color:#f87171"><span class="nav-icon">🚪</span>تسجيل الخروج
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN -->
+    <div id="main">
+      <div id="topbar">
+        <div class="flex items-center gap-1">
+          <div class="hamburger" onclick="toggleSB()">☰</div>
+          <span class="page-title" id="ptitle">لوحة التحكم</span>
+        </div>
+        <!-- Company info dropdown -->
+        <div style="position:relative;margin:0 auto">
+          <button id="co-btn" onclick="toggleCoDropdown()"
+            style="background:none;border:none;cursor:pointer;display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:8px;transition:.15s"
+            onmouseover="this.style.background='var(--bg)'" onmouseout="this.style.background='none'">
+            <div id="topbar-logo"
+              style="width:28px;height:28px;border-radius:6px;background:var(--primary);display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff;overflow:hidden;flex-shrink:0">
+              📊</div>
+            <span id="topbar-co"
+              style="font-size:13px;font-weight:700;color:var(--text);max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">النظام</span>
+            <span style="color:var(--muted);font-size:10px">▾</span>
+          </button>
+          <div id="co-dropdown"
+            style="display:none;position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;min-width:240px;box-shadow:0 8px 32px rgba(0,0,0,.15);z-index:500;animation:fadeIn .15s ease">
+            <div style="text-align:center;margin-bottom:12px">
+              <div id="co-dd-logo"
+                style="width:52px;height:52px;border-radius:12px;background:var(--primary);display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 8px;overflow:hidden">
+                📊</div>
+              <div id="co-dd-name" style="font-size:15px;font-weight:800"></div>
+              <div id="co-dd-addr" style="font-size:11px;color:var(--muted);margin-top:2px"></div>
+            </div>
+            <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:6px">
+              <div id="co-dd-phone" style="font-size:12px;display:flex;align-items:center;gap:8px"><span
+                  style="color:var(--muted)">📞</span><span></span></div>
+              <div id="co-dd-tax" style="font-size:12px;display:flex;align-items:center;gap:8px"><span
+                  style="color:var(--muted)">🏷️</span><span></span></div>
+              <div id="co-dd-cur" style="font-size:12px;display:flex;align-items:center;gap:8px"><span
+                  style="color:var(--muted)">💰</span><span></span></div>
+            </div>
+            <button class="btn btn-outline" style="width:100%;margin-top:12px;font-size:12px"
+              onclick="go('sets');toggleCoDropdown(false)">⚙️ تعديل بيانات المنشأة</button>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn-icon" onclick="openGlobalSearch()" title="بحث شامل (Ctrl+K)">🔍</button>
+          <span id="sync-indicator" style="font-size:10px;cursor:default;user-select:none" title="حالة المزامنة">🟢</span>
+          <button class="btn-icon" id="sync-btn" onclick="manualPullSync()" title="مزامنة فورية">🔄</button>
+          <button class="btn-icon" onclick="toggleDark()" id="dark-btn" title="الوضع الليلي">🌙</button>
+          <button class="btn-icon" onclick="go('alerts')" title="التنبيهات" style="position:relative">🔔<span id="ab2"
+              style="display:none;position:absolute;top:4px;left:4px;width:8px;height:8px;background:var(--danger);border-radius:50%"></span></button>
+          <button class="btn btn-outline btn-sm no-print" onclick="quickSale()" style="color:var(--primary);border-color:var(--primary)">⚡ سريع</button>
+          <button class="btn btn-primary btn-sm no-print" onclick="newSale()">+ فاتورة</button>
+          <div class="user-avatar" id="uav" onclick="go('sets')">م</div>
+        </div>
+      </div>
+      <div id="content"></div>
+
+      <!-- BOTTOM NAV -->
+      <nav id="bottom-nav" aria-label="التنقل السريع">
+        <div class="bn-items">
+          <button class="bn-item active" id="bn-dash" onclick="go('dash')" aria-label="الرئيسية"><span
+              class="bn-icon">🏠</span><span>الرئيسية</span></button>
+          <button class="bn-item" id="bn-sales" onclick="go('sales')" aria-label="المبيعات"><span
+              class="bn-icon">🧾</span><span>المبيعات</span></button>
+          <button class="bn-item" id="bn-purch" onclick="go('purch')" aria-label="المشتريات"><span
+              class="bn-icon">🛒</span><span>المشتريات</span></button>
+          <button class="bn-item" id="bn-prods" onclick="go('prods')" aria-label="الأصناف"><span
+              class="bn-icon">📦</span><span>الأصناف</span></button>
+          <button class="bn-item" id="bn-sets" onclick="go('sets')" aria-label="الإعدادات"><span
+              class="bn-icon">⚙️</span><span>الإعدادات</span></button>
+        </div>
+      </nav>
+
+    </div>
+  </div>
+
+  <script src="assets/js/app.js"></script>
+
+  <!-- ====== SERVICE WORKER (PWA Offline) ====== -->
+  <script src="assets/js/sw-register.js"></script>
+
+</body>
+
+</html>
+

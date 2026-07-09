@@ -1,0 +1,30 @@
+{
+  "name": "هاي-تك برو — نظام المحاسبة",
+  "short_name": "هاي-تك",
+  "description": "نظام محاسبة ونقاط بيع متكامل للشركات الصغيرة والمتوسطة",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "ar",
+  "dir": "rtl",
+  "background_color": "#f0f4f8",
+  "theme_color": "#1a56db",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [],
+  "prefer_related_applications": false
+}
